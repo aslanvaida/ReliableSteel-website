@@ -1,3 +1,4 @@
+import { asset } from '../asset'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Globe, Mail, MapPin, Phone } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -121,7 +122,7 @@ export function Contact({ preset }: { preset: { sector?: string; scope?: string;
           <Reveal className="lg:col-span-5">
             <aside className="relative flex h-full flex-col overflow-hidden rounded-[28px] bg-obsidian p-7 text-ivory sm:p-9">
               <img
-                src="/media/welding.webp"
+                src={asset('/media/welding.webp')}
                 alt=""
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 [filter:grayscale(1)]"
               />

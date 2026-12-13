@@ -1,3 +1,4 @@
+import { asset } from '../asset'
 import { motion } from 'framer-motion'
 import { Award } from 'lucide-react'
 import { gallery, sectors, standards, trustMarks } from '../data'
@@ -102,7 +103,7 @@ export function Projects() {
             <div className="flex h-full flex-col overflow-hidden rounded-[24px] bg-obsidian text-ivory">
               <div className="relative bg-[#ecebe6] p-6">
                 <img
-                  src="/media/certificate.webp"
+                  src={asset('/media/certificate.webp')}
                   alt="Certificate of Appreciation issued to Reliable Steel (Arabic)"
                   className="mx-auto max-h-64 w-auto rounded-md shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)]"
                 />

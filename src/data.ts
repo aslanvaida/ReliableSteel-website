@@ -1,3 +1,4 @@
+import { asset } from './asset'
 // All company facts below are taken from "Reliable profile- 01.pdf".
 // Category groupings of the fabrication catalogue are an editorial
 // arrangement of the profile's 50-item service list.
@@ -26,10 +27,10 @@ export const company = {
 }
 
 export const sectors = [
-  { id: 'oil-gas', name: 'Oil & Gas', image: '/media/refinery.webp', note: 'Pipe racks, pipe supports, skids and process-area access steel.' },
-  { id: 'construction', name: 'Construction', image: '/media/warehouse.webp', note: 'Warehouses, structural frames, mezzanine decks and rebar works.' },
-  { id: 'infrastructure', name: 'Infrastructure', image: '/media/steel-frames.webp', note: 'Towers, lighting poles, trench, grating and manhole covers.' },
-  { id: 'industrial', name: 'Industrial', image: '/media/grinding.webp', note: 'Machine guards, conveyor supports, tanks and lifting equipment.' },
+  { id: 'oil-gas', name: 'Oil & Gas', image: asset('/media/refinery.webp'), note: 'Pipe racks, pipe supports, skids and process-area access steel.' },
+  { id: 'construction', name: 'Construction', image: asset('/media/warehouse.webp'), note: 'Warehouses, structural frames, mezzanine decks and rebar works.' },
+  { id: 'infrastructure', name: 'Infrastructure', image: asset('/media/steel-frames.webp'), note: 'Towers, lighting poles, trench, grating and manhole covers.' },
+  { id: 'industrial', name: 'Industrial', image: asset('/media/grinding.webp'), note: 'Machine guards, conveyor supports, tanks and lifting equipment.' },
 ] as const
 
 export type CategoryId = 'structural' | 'access' | 'lifting' | 'process'
@@ -51,7 +52,7 @@ export const categories: Category[] = [
     index: '01',
     name: 'Structural Steel & Frames',
     short: 'Structural',
-    image: '/media/structural-beams.webp',
+    image: asset('/media/structural-beams.webp'),
     summary:
       'Primary and secondary steelwork for plants, buildings and process areas — from warehouse frames and pipe racks to the embedded plates and base plates that anchor them.',
     tags: ['Pipe Rack', 'Warehouse', 'Mezzanine'],
@@ -66,7 +67,7 @@ export const categories: Category[] = [
     index: '02',
     name: 'Access, Safety & Covers',
     short: 'Access & Safety',
-    image: '/media/cage-ladder.webp',
+    image: asset('/media/cage-ladder.webp'),
     summary:
       'Safe access and protection steel for operating sites: stairs, ladders, handrails, guarding, barricades and load-bearing covers.',
     tags: ['Stairs', 'Ladders', 'Guarding'],
@@ -81,7 +82,7 @@ export const categories: Category[] = [
     index: '03',
     name: 'Lifting & Material Handling',
     short: 'Lifting & Handling',
-    image: '/media/transport-rack.webp',
+    image: asset('/media/transport-rack.webp'),
     summary:
       'Fabricated handling equipment for moving people, cylinders and materials around site — baskets, saddles, trolleys, skips and lifting points.',
     tags: ['Baskets', 'Pad Eye', 'Saddles'],
@@ -95,7 +96,7 @@ export const categories: Category[] = [
     index: '04',
     name: 'Process & Equipment Steel',
     short: 'Process & Equipment',
-    image: '/media/welding.webp',
+    image: asset('/media/welding.webp'),
     summary:
       'Equipment-grade fabrication for process and utility systems — tanks, hoppers, fin tubes, fire boxes and the brackets and poles that support them.',
     tags: ['Tanks', 'Fintube', 'Fire Box'],
@@ -150,16 +151,16 @@ export const trustMarks = [
 ]
 
 export const gallery = [
-  { src: '/media/steel-frames.webp', caption: 'Structural fabrication', tag: 'Structural', span: 'wide' },
-  { src: '/media/cage-ladder.webp', caption: 'Cage ladder', tag: 'Access', span: 'tall' },
-  { src: '/media/grating-yard.webp', caption: 'Grating covers', tag: 'Covers', span: 'base' },
-  { src: '/media/platform-stairs.webp', caption: 'Platform & stair access', tag: 'Access', span: 'base' },
-  { src: '/media/pipe-barricade.webp', caption: 'Pipe barricades', tag: 'Safety', span: 'wide' },
-  { src: '/media/staircase.webp', caption: 'Staircase', tag: 'Access', span: 'tall' },
-  { src: '/media/warehouse.webp', caption: 'Warehouse steel frame', tag: 'Structural', span: 'base' },
-  { src: '/media/pipe-supports.webp', caption: 'Pipe supports', tag: 'Structural', span: 'base' },
-  { src: '/media/grating-panels.webp', caption: 'Grating panels', tag: 'Covers', span: 'base' },
-  { src: '/media/structural-beams.webp', caption: 'Structural members', tag: 'Structural', span: 'base' },
+  { src: asset('/media/steel-frames.webp'), caption: 'Structural fabrication', tag: 'Structural', span: 'wide' },
+  { src: asset('/media/cage-ladder.webp'), caption: 'Cage ladder', tag: 'Access', span: 'tall' },
+  { src: asset('/media/grating-yard.webp'), caption: 'Grating covers', tag: 'Covers', span: 'base' },
+  { src: asset('/media/platform-stairs.webp'), caption: 'Platform & stair access', tag: 'Access', span: 'base' },
+  { src: asset('/media/pipe-barricade.webp'), caption: 'Pipe barricades', tag: 'Safety', span: 'wide' },
+  { src: asset('/media/staircase.webp'), caption: 'Staircase', tag: 'Access', span: 'tall' },
+  { src: asset('/media/warehouse.webp'), caption: 'Warehouse steel frame', tag: 'Structural', span: 'base' },
+  { src: asset('/media/pipe-supports.webp'), caption: 'Pipe supports', tag: 'Structural', span: 'base' },
+  { src: asset('/media/grating-panels.webp'), caption: 'Grating panels', tag: 'Covers', span: 'base' },
+  { src: asset('/media/structural-beams.webp'), caption: 'Structural members', tag: 'Structural', span: 'base' },
 ] as const
 
 export const nav = [

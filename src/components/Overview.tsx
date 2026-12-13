@@ -1,3 +1,4 @@
+import { asset } from '../asset'
 import { catalogueCount, company, sectors } from '../data'
 import { Eyebrow, Reveal } from './ui'
 
@@ -48,7 +49,7 @@ export function Overview() {
           <Reveal delay={0.06} className="col-span-1 lg:col-span-2">
             <div className="relative h-full min-h-[220px] overflow-hidden rounded-[24px] bg-obsidian">
               <img
-                src="/media/helmets.png"
+                src={asset('/media/helmets.png')}
                 alt="Reliable Steel branded safety helmets"
                 className="absolute inset-0 h-full w-full object-cover object-right"
               />
@@ -107,7 +108,7 @@ export function Overview() {
               </div>
               <div className="relative min-h-[200px]">
                 <img
-                  src="/media/refinery.webp"
+                  src={asset('/media/refinery.webp')}
                   alt="Industrial refinery at dusk"
                   className="absolute inset-0 h-full w-full object-cover [filter:saturate(0.6)]"
                 />

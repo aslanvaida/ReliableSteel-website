@@ -1,3 +1,4 @@
+import { asset } from '../asset'
 import { motion, type HTMLMotionProps } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -131,5 +132,5 @@ export function GhostButton({ children, href, dark = false }: { children: ReactN
 }
 
 export function Logo({ className = 'size-9' }: { className?: string }) {
-  return <img src="/media/logo.png" alt="" className={`${className} object-contain`} />
+  return <img src={asset('/media/logo.png')} alt="" className={`${className} object-contain`} />
 }

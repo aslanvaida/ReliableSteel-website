@@ -1,3 +1,4 @@
+import { asset } from '../asset'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -62,7 +63,7 @@ export function Hero({ onQuickInquiry }: { onQuickInquiry: (sector: string, cate
           <div className="relative h-[560px] sm:h-[600px] lg:h-[640px]">
             <motion.img
               style={{ y: imgY }}
-              src="/media/space-frame.webp"
+              src={asset('/media/space-frame.webp')}
               alt="Steel space-frame roof structure viewed from below"
               className="absolute inset-0 h-[112%] w-full -translate-y-[6%] object-cover [filter:grayscale(1)_contrast(1.08)_brightness(0.92)]"
             />
@@ -77,7 +78,7 @@ export function Hero({ onQuickInquiry }: { onQuickInquiry: (sector: string, cate
               <Pill dark>King Fahd Industrial Port, Al Jubail</Pill>
             </div>
             <div className="absolute right-5 top-5 hidden text-right sm:right-7 sm:top-7 sm:block">
-              <img src="/media/logo.png" alt="" className="ml-auto size-12 opacity-90" />
+              <img src={asset('/media/logo.png')} alt="" className="ml-auto size-12 opacity-90" />
             </div>
 
             {/* Glass spec bar + quick inquiry */}
