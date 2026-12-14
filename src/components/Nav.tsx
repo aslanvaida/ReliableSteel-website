@@ -52,7 +52,7 @@ export function Nav() {
         }`}
       >
         <a href="#top" className="flex items-center gap-2.5 pl-1" aria-label="Reliable Steel — home">
-          <Logo className="size-8" />
+          <Logo className="size-9" />
           <span className="leading-none">
             <span className="block text-[0.95rem] font-bold tracking-[-0.02em]">Reliable Steel</span>
             <span className={`hidden font-mono text-[0.6rem] uppercase tracking-[0.14em] transition-colors duration-500 sm:block ${dark ? 'text-ivory/55' : 'text-slate'}`}>Al Jubail · KSA</span>

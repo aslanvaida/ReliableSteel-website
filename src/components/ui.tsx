@@ -149,7 +149,7 @@ function gearPath(cx: number, cy: number, rTip: number, rRoot: number, teeth: nu
   return `M${pts.join('L')}Z${hole}`
 }
 
-// Geometry is traced in the original artwork's pixel space (viewBox 195 75 575 615)
+// Geometry is traced in the original artwork's pixel space; the viewBox ends exactly at the outer border
 const GEAR_LARGE = gearPath(652, 198, 58, 45, 8, 20, 0.2)
 const GEAR_SMALL = gearPath(606, 284, 42, 32, 8, 14, 0.05)
 
@@ -162,14 +162,15 @@ const GEAR_SMALL = gearPath(606, 284, 42, 32, 8, 14, 0.05)
 export function ReliableSteelMark({ className = 'size-9', title }: { className?: string; title?: string }) {
   const clip = useId()
   return (
-    <svg viewBox="195 75 575 615" className={className} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true}>
+    <svg viewBox="175 55 615 655" className={className} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true}>
       {title && <title>{title}</title>}
       <defs>
         <clipPath id={clip}>
           <rect x="228" y="105" width="510" height="550" rx="52" />
         </clipPath>
       </defs>
-      <rect x="198" y="78" width="569" height="609" rx="78" fill="none" stroke="#226fba" strokeWidth="6" />
+      {/* Outermost edge: thin cobalt border (~1.5px at 36px), white frame inside it */}
+      <rect x="189" y="69" width="587" height="627" rx="88" fill="#fff" stroke="#226fba" strokeWidth="28" />
       <rect x="228" y="105" width="510" height="550" rx="52" fill="#226fba" />
       <g clipPath={`url(#${clip})`}>
         {/* White fan of arch ribs */}
@@ -185,6 +186,7 @@ export function ReliableSteelMark({ className = 'size-9', title }: { className?:
   )
 }
 
+/** Brand mark. Ends at its own thin blue border: no wrapper background, padding or ring. */
 export function Logo({ className = 'size-9' }: { className?: string }) {
   return <ReliableSteelMark className={`${className} shrink-0`} />
 }
