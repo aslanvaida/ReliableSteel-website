@@ -1,7 +1,6 @@
-import { asset } from '../asset'
 import { motion, type HTMLMotionProps } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 export const EASE = [0.22, 1, 0.36, 1] as const
 
@@ -131,6 +130,61 @@ export function GhostButton({ children, href, dark = false }: { children: ReactN
   )
 }
 
+/** Gear outline as a single path; the hub hole is cut with evenodd. */
+function gearPath(cx: number, cy: number, rTip: number, rRoot: number, teeth: number, rHole: number, phase = 0): string {
+  const pts: string[] = []
+  const step = (Math.PI * 2) / teeth
+  for (let i = 0; i < teeth; i++) {
+    const a = phase + i * step
+    const corners: [number, number][] = [
+      [a - step * 0.5, rRoot],
+      [a - step * 0.22, rRoot],
+      [a - step * 0.14, rTip],
+      [a + step * 0.14, rTip],
+      [a + step * 0.22, rRoot],
+    ]
+    for (const [ang, r] of corners) pts.push(`${(cx + Math.cos(ang) * r).toFixed(2)} ${(cy + Math.sin(ang) * r).toFixed(2)}`)
+  }
+  const hole = `M${cx + rHole} ${cy}a${rHole} ${rHole} 0 1 0 ${-2 * rHole} 0a${rHole} ${rHole} 0 1 0 ${2 * rHole} 0Z`
+  return `M${pts.join('L')}Z${hole}`
+}
+
+// Geometry is traced in the original artwork's pixel space (viewBox 195 75 575 615)
+const GEAR_LARGE = gearPath(652, 198, 58, 45, 8, 20, 0.2)
+const GEAR_SMALL = gearPath(606, 284, 42, 32, 8, 14, 0.05)
+
+/**
+ * Reliable Steel emblem as a vector: cobalt rounded badge, white steel arch
+ * ribs fanning down from a common apex, two interlocking gears and a thin
+ * outer ring. Transparent outside the badge, so it sits cleanly on the dark
+ * and light header states.
+ */
+export function ReliableSteelMark({ className = 'size-9', title }: { className?: string; title?: string }) {
+  const clip = useId()
+  return (
+    <svg viewBox="195 75 575 615" className={className} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true}>
+      {title && <title>{title}</title>}
+      <defs>
+        <clipPath id={clip}>
+          <rect x="228" y="105" width="510" height="550" rx="52" />
+        </clipPath>
+      </defs>
+      <rect x="198" y="78" width="569" height="609" rx="78" fill="none" stroke="#226fba" strokeWidth="6" />
+      <rect x="228" y="105" width="510" height="550" rx="52" fill="#226fba" />
+      <g clipPath={`url(#${clip})`}>
+        {/* White fan of arch ribs */}
+        <path d="M418 105 C 330 270, 236 430, 230 680 L 760 680 L 760 548 C 600 470, 455 330, 428 105 Z" fill="#fff" />
+        {/* Blue channels between the ribs, plus the wedge under the left rib */}
+        <path d="M400 165 C 394 340, 440 520, 520 680 L 602 680 C 500 540, 420 360, 407 140 Z" fill="#226fba" />
+        <path d="M417 165 C 430 360, 540 540, 682 680 L 760 680 L 760 604 C 640 560, 480 380, 424 140 Z" fill="#226fba" />
+        <path d="M352 392 C 322 480, 300 560, 290 680 L 380 680 C 360 580, 346 480, 352 392 Z" fill="#226fba" />
+      </g>
+      <path d={GEAR_LARGE} fill="#fff" fillRule="evenodd" />
+      <path d={GEAR_SMALL} fill="#fff" fillRule="evenodd" />
+    </svg>
+  )
+}
+
 export function Logo({ className = 'size-9' }: { className?: string }) {
-  return <img src={asset('/media/logo.png')} alt="" className={`${className} object-contain`} />
+  return <ReliableSteelMark className={`${className} shrink-0`} />
 }

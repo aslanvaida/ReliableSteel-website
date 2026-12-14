@@ -1,6 +1,6 @@
 import { asset } from '../asset'
 import { motion } from 'framer-motion'
-import { Award } from 'lucide-react'
+import { ArrowUpRight, Award } from 'lucide-react'
 import { gallery, sectors, standards, trustMarks } from '../data'
 import { ArrowDisc, EASE, Eyebrow, Reveal } from './ui'
 
@@ -121,6 +121,9 @@ export function Projects() {
                   contribution to supporting military operations through the successful execution of steel fabrication
                   works.
                 </p>
+                <a href="#recognition" className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand-soft hover:text-ivory">
+                  Read the commendation <ArrowUpRight className="size-3.5" />
+                </a>
               </div>
             </div>
           </Reveal>

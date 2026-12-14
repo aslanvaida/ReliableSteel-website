@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import { asset } from '../asset'
 import { catalogueCount, company, sectors } from '../data'
 import { Eyebrow, Reveal } from './ui'
@@ -6,7 +7,7 @@ export function Overview() {
   return (
     <section id="company" className="py-24 sm:py-32">
       <div className="mx-auto grid max-w-7xl gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-10">
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <Reveal>
             <Eyebrow index="01">Company overview</Eyebrow>
           </Reveal>
@@ -28,6 +29,18 @@ export function Overview() {
                 </span>
               ))}
             </div>
+          </Reveal>
+          <Reveal delay={0.25}>
+            <a
+              href="#recognition"
+              className="group mt-4 inline-flex max-w-full items-center gap-2.5 rounded-2xl bg-obsidian py-2 pl-3.5 pr-2 sm:rounded-full font-mono text-[0.6rem] uppercase tracking-[0.12em] text-ivory/85 transition-colors hover:bg-obsidian-3 sm:text-[0.64rem]"
+            >
+              <span className="size-1.5 shrink-0 rounded-full bg-[#d93b2b]" />
+              <span className="leading-snug">Commended by Royal Saudi Air Defense Forces</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/10 transition-transform group-hover:translate-x-0.5">
+                <ArrowUpRight className="size-3" />
+              </span>
+            </a>
           </Reveal>
         </div>
 

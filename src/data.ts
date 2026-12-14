@@ -170,3 +170,28 @@ export const nav = [
   { id: 'projects', label: 'Projects' },
   { id: 'contact', label: 'Contact' },
 ]
+
+// Certificate of Appreciation. The recognition and its wording come from the
+// company profile PDF ("Recognition & Appreciation"); the issuing unit,
+// registration number, date and signatory are transcribed from the certificate
+// scan reproduced in that PDF (public/media/certificate.webp).
+export const commendation = {
+  registry: 'CR NO. 7052574758 · ISSUED 1448/02/12 AH',
+  authority: 'Royal Saudi Air Defense Forces',
+  units: ['5th Air Defense Group', 'Command of Battalion (108) Patriot', 'Saudi Ministry of Defense'],
+  authorityAr: 'قوات الدفاع الجوي الملكي السعودي · مجموعة الدفاع الجوي الخامسة · قيادة الكتيبة ١٠٨ بيتريوت',
+  body: 'Reliable Steel received a Certificate of Appreciation from the Command of Battalion (108) Patriot, 5th Air Defense Group — a unit of the Royal Saudi Air Defense Forces under the Saudi Ministry of Defense — in recognition of our commitment, professionalism and valuable contribution to supporting military operations through the successful execution of steel fabrication works.',
+  closing: 'It reflects our dedication to quality, reliability and excellence in every project we undertake.',
+  rows: [
+    {
+      k: 'Signatory',
+      v: 'Staff Colonel Zaher bin Hassan Al-Bariqi',
+      sub: 'Commander of Battalion (108), Air Defense Group (5)',
+      ar: 'العقيد الركن زاهر بن حسن البارقي',
+    },
+    { k: 'Recipient', v: 'Reliable Steel Company', ar: 'شركة ريليابل ستيل' },
+    { k: 'Registration', v: 'Commercial Registration 7052574758' },
+    { k: 'Issued', v: '12/02/1448 AH' },
+    { k: 'Standards', v: 'ISO 9001:2015 · ISO 14001:2015 · ISO 45001:2018 · SBC · ASME & AWS' },
+  ],
+}

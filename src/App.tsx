@@ -1,6 +1,7 @@
 import { MotionConfig } from 'framer-motion'
 import { useCallback, useState } from 'react'
 import { Capabilities } from './components/Capabilities'
+import { Commendation } from './components/Commendation'
 import { Contact, Principles } from './components/Contact'
 import { Footer } from './components/Footer'
 import { SteelArrivalHero } from './components/SteelArrivalHero'
@@ -29,6 +30,7 @@ export default function App() {
       <main>
         <SteelArrivalHero />
         <Overview />
+        <Commendation />
         <Capabilities onRequest={(scope) => toRfq({ scope })} />
         <Process />
         <Projects />
