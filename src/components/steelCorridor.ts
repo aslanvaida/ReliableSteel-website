@@ -5,7 +5,7 @@
  *
  * Everything is procedural (no image assets), so it stays sharp at any pixel
  * ratio. Repeated parts are instanced and every structural edge line goes into
- * one of three shared LineSegments, which keeps the whole scene around 20 draw
+ * one of three shared LineSegments, which keeps the whole scene under 30 draw
  * calls.
  *
  * The caller owns the clock and scroll state: call render(travel, time) each
@@ -13,6 +13,29 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {
+  DECAL_CHEVRON,
+  DECAL_COLS,
+  DECAL_PORT,
+  DECAL_ROWS,
+  GUTTER_X,
+  HAZE_BAND,
+  HAZE_HALO,
+  HAZE_ORB,
+  HAZE_POOL,
+  HAZE_SHAFT,
+  Haze,
+  ROAD_TILE_L,
+  ROAD_TILE_W,
+  SLAB_TILE,
+  decalCell,
+  grateTexture,
+  mulberry32,
+  roadTextures,
+  skyMaterial,
+  slabTextures,
+  stencilAtlas,
+} from './steelSurfaces'
 
 export interface SteelCorridor {
   render: (travel: number, time: number) => void
@@ -43,22 +66,18 @@ const CAM_Z_START = 68
 const CAM_Z_END = -46
 
 const MAX_PIXEL_RATIO = 3
+const ENV_SKY_GAIN = 9
+const FOG_DENSITY = 0.0115
+const ROAD_Z0 = 66
+const ROAD_Z1 = -82 // the road stops short of the process columns at z ≈ -88
+const BARRIER_X = 7.9
+const BARRIER_LEN = 4
+/** Lights penetrate the haze further than unlit structure does. */
+const HAZE_FOG_DENSITY = 0.0065
 const UP = new THREE.Vector3(0, 1, 0)
 
 type Lines = number[]
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-
-/** Deterministic PRNG so the skyline is identical on every load. */
-function mulberry32(seed: number) {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 function seg(out: Lines, a: THREE.Vector3, b: THREE.Vector3) {
   out.push(a.x, a.y, a.z, b.x, b.y, b.z)
@@ -101,6 +120,9 @@ class Instances {
   }
   get count() {
     return this.matrices.length
+  }
+  positions(): THREE.Vector3[] {
+    return this.matrices.map((m) => new THREE.Vector3().setFromMatrixPosition(m))
   }
   build(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.InstancedMesh {
     const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, this.matrices.length))
@@ -366,6 +388,7 @@ interface Industry {
   cones: Instances
   pipes: Instances
   beacons: Instances
+  haze: Haze // additive floodlight shafts, halos and mist
 }
 
 interface HallSpec {
@@ -552,6 +575,8 @@ function addColumn(ind: Industry, cx: number, cz: number, r: number, h: number) 
   }
   ind.struts.add(v(cx + r + 0.4, FLOOR_Y, cz), v(cx + r + 0.4, FLOOR_Y + h, cz), 0.1, ind.bgLines)
   ind.beacons.add(v(cx, FLOOR_Y + h + r * 0.6, cz), v(1, 1, 1))
+  // Floodlit vapour around the base of the column
+  ind.haze.add(HAZE_ORB, v(cx, FLOOR_Y + 6, cz), r * 9 + 6, 14, 0xffa860, 0.05)
 }
 
 function addTransmissionTower(ind: Industry, cx: number, cz: number, h: number): THREE.Vector3[] {
@@ -586,6 +611,8 @@ function addTowerCrane(ind: Industry, cx: number, cz: number, h: number, yaw: nu
   // Counterweight block
   ind.struts.add(tail.clone().addScaledVector(UP, -2.2), tail.clone().addScaledVector(UP, 0.4), 1.6)
   ind.beacons.add(peak.clone().addScaledVector(UP, 0.5), v(0.8, 0.8, 0.8))
+  // Mast floodlight falling through the haze
+  ind.haze.add(HAZE_SHAFT, v(cx, FLOOR_Y + h / 2, cz), 12, h, 0xcfe0ff, 0.035)
 }
 
 /** Ship-to-shore quay crane: A-frame gantry, boom over the water (optionally raised). */
@@ -613,6 +640,9 @@ function addQuayCrane(ind: Industry, cx: number, cz: number, raised: number) {
   ind.struts.add(apex, tip, 0.1, ind.bgLines)
   ind.struts.add(apex, backTip, 0.1, ind.bgLines)
   ind.beacons.add(apex.clone().addScaledVector(UP, 0.6), v(0.8, 0.8, 0.8))
+  // Spreader floodlights under the gantry
+  ind.haze.add(HAZE_SHAFT, v(cx, (FLOOR_Y + top) / 2, cz - gz), 18, top - FLOOR_Y, 0xdbe8ff, 0.05)
+  ind.haze.add(HAZE_ORB, v(cx, top - 1, cz - gz), 10, 6, 0xdbe8ff, 0.05)
 }
 
 /** Heavy-lift goliath gantry straddling the end of the apron. */
@@ -715,6 +745,7 @@ function buildIndustry(ind: Industry) {
   lattice(ind.struts, ind.bgLines, -46, -124, FLOOR_Y, FLOOR_Y + 72, 7, 1.6, 4.5, 0.36)
   ind.struts.add(v(-46, FLOOR_Y + 60, -124), v(-46, FLOOR_Y + 76, -124), 0.7, ind.bgLines)
   ind.beacons.add(v(-46, FLOOR_Y + 76.8, -124), v(1.1, 1.1, 1.1))
+  ind.haze.add(HAZE_ORB, v(-46, FLOOR_Y + 79, -124), 20, 20, 0xff8a3c, 0.16)
 
   // Transmission line marching along the right flank, with catenary-ish conductors
   const towers = [
@@ -755,6 +786,12 @@ function buildIndustry(ind: Industry) {
   for (const [x, raised] of quay) addQuayCrane(ind, x, QUAY_Z + 8, raised)
   addGoliath(ind, 0, -128)
   addJacket(ind, -24, -178)
+
+  // Layered horizon mist: cool steel-blue scatter over the apron, sodium glow along the quay
+  ind.haze.add(HAZE_BAND, v(0, FLOOR_Y + 7, -110), 260, 26, 0x6e8fb4, 0.05)
+  ind.haze.add(HAZE_BAND, v(0, FLOOR_Y + 4, -150), 320, 22, 0xd9a46a, 0.045)
+  ind.haze.add(HAZE_BAND, v(0, FLOOR_Y + 10, -190), 380, 40, 0x5d7a9c, 0.04)
+  for (const side of [-1, 1]) ind.haze.add(HAZE_ORB, v(side * 48, FLOOR_Y + 5, -98), 60, 18, 0xffb070, 0.03)
 
   // Quay edge
   ind.struts.add(v(-110, FLOOR_Y - 0.6, QUAY_Z), v(110, FLOOR_Y - 0.6, QUAY_Z), 1.2, ind.bgLines)
@@ -807,38 +844,14 @@ function brushedSteelTexture(maxAniso: number): THREE.CanvasTexture {
   return tex
 }
 
-/** Overcast port sky + soft boxes, pre-filtered with PMREM for crisp flange highlights. */
+/**
+ * Environment for reflections: the same sky palette as the visible dome (raised
+ * in gain so it registers on metal), plus floodlight soft boxes, pre-filtered
+ * with PMREM. Flanges pick up the warm sodium skyline and the cool zenith.
+ */
 function buildEnvironment(renderer: THREE.WebGLRenderer) {
   const envScene = new THREE.Scene()
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(50, 48, 24),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      uniforms: {
-        top: { value: new THREE.Color(0xb9c7d6) },
-        horizon: { value: new THREE.Color(0x6f7d8e) },
-        ground: { value: new THREE.Color(0x15171a) },
-      },
-      vertexShader: /* glsl */ `
-        varying vec3 vDir;
-        void main() {
-          vDir = normalize(position);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 top;
-        uniform vec3 horizon;
-        uniform vec3 ground;
-        varying vec3 vDir;
-        void main() {
-          float h = vDir.y;
-          vec3 col = h > 0.0 ? mix(horizon, top, pow(h, 0.6)) : mix(horizon, ground, smoothstep(0.0, 0.25, -h));
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    }),
-  )
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), skyMaterial({ fog: 0x1a1d22, scatter: BRAND, gain: ENV_SKY_GAIN, cloud: 0.6 }))
   envScene.add(dome)
   // Long overhead soft box down the corridor axis + a cool rim panel at the far end
   const panel = (w: number, h: number, intensity: number, color: number) =>
@@ -898,49 +911,27 @@ function claddingMaterial(): THREE.MeshStandardMaterial {
   return mat
 }
 
-/** Sky dome: deep obsidian zenith, cool port mist glowing low at the far end of the corridor. */
-function skyDome(): THREE.Mesh {
-  const geo = new THREE.SphereGeometry(200, 64, 32)
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      zenith: { value: new THREE.Color(0x0b0c0e) },
-      horizon: { value: new THREE.Color(0x1b1f26) },
-      mist: { value: new THREE.Color(0x5d6f84) },
-      cobalt: { value: new THREE.Color(BRAND) },
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 zenith;
-      uniform vec3 horizon;
-      uniform vec3 mist;
-      uniform vec3 cobalt;
-      varying vec3 vDir;
-      void main() {
-        float h = clamp(vDir.y, -0.2, 1.0);
-        vec3 col = mix(horizon, zenith, smoothstep(0.0, 0.55, h));
-        float ahead = pow(max(-vDir.z, 0.0), 1.6);
-        // Low mist band plus a broader haze so tall far structures silhouette against it
-        float band = exp(-abs(h - 0.05) * 6.0) * 0.75 + exp(-max(h - 0.05, 0.0) * 2.2) * 0.35;
-        col = mix(col, mist, clamp(ahead * band, 0.0, 0.92));
-        col += cobalt * ahead * exp(-abs(h - 0.14) * 4.0) * 0.07;
-        gl_FragColor = vec4(col, 1.0);
-        #include <colorspace_fragment>
-      }
-    `,
-  })
-  const mesh = new THREE.Mesh(geo, mat)
+/** Visible sky: gradient, scatter, sodium skyline glow and a drifting fBm cloud deck. */
+function skyDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(220, 64, 32), skyMaterial({ fog: OBSIDIAN, scatter: BRAND, gain: 1, cloud: 1 }))
   mesh.renderOrder = -1
   mesh.frustumCulled = false
   return mesh
+}
+
+/** World-planar UVs: u across x from x0, v along the walk from the first portal frame. */
+function planarUV(geo: THREE.BufferGeometry, tileW: number, tileL: number, x0: number): THREE.BufferGeometry {
+  const pos = geo.getAttribute('position')
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - x0) / tileW, (FIRST_FRAME_Z - pos.getZ(i)) / tileL)
+  uv.needsUpdate = true
+  return geo
+}
+
+function scaleUV(geo: THREE.BufferGeometry, su: number, sv: number): THREE.BufferGeometry {
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv)
+  return geo
 }
 
 function lineMesh(positions: ArrayLike<number>, mat: THREE.LineBasicMaterial): THREE.LineSegments {
@@ -968,7 +959,7 @@ export function createSteelCorridor(canvas: HTMLCanvasElement): SteelCorridor {
   renderer.setClearColor(OBSIDIAN, 1)
 
   const scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(OBSIDIAN, 0.0115)
+  scene.fog = new THREE.FogExp2(OBSIDIAN, FOG_DENSITY)
 
   const { target: envTarget, pmrem } = buildEnvironment(renderer)
   scene.environment = envTarget.texture
@@ -999,7 +990,6 @@ export function createSteelCorridor(canvas: HTMLCanvasElement): SteelCorridor {
   const railSteel = new THREE.MeshStandardMaterial({ color: 0x3a4048, metalness: 1, roughness: 0.18 })
   const pipeSteel = new THREE.MeshStandardMaterial({ color: 0x2b3139, metalness: 0.78, roughness: 0.3 })
   const tankSteel = new THREE.MeshStandardMaterial({ color: 0x262b32, metalness: 0.7, roughness: 0.34 })
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.55, roughness: 0.6 })
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x0d0f12, metalness: 1, roughness: 0.14 })
   const cladding = claddingMaterial()
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1f2328, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide })
@@ -1058,6 +1048,7 @@ export function createSteelCorridor(canvas: HTMLCanvasElement): SteelCorridor {
     cones: new Instances(),
     pipes: new Instances(),
     beacons: new Instances(),
+    haze: new Haze(),
   }
   buildIndustry(ind)
   scene.add(ind.struts.build(farSteel))
@@ -1079,15 +1070,180 @@ export function createSteelCorridor(canvas: HTMLCanvasElement): SteelCorridor {
   scene.add(ind.pipes.build(pipeGeo, pipeSteel))
   scene.add(ind.beacons.build(new THREE.IcosahedronGeometry(0.42, 1), beaconMat))
 
-  // Ground: apron floor to the quay, water beyond, plate seams and crane rails
-  const floorGeo = new THREE.PlaneGeometry(260, 230).rotateX(-Math.PI / 2).translate(0, FLOOR_Y, (80 + QUAY_Z) / 2)
+  // Ground: procedural PBR apron slabs to the quay, port roadway down the axis, water beyond
+  const maxAniso = renderer.capabilities.getMaxAnisotropy()
+  const slab = slabTextures(maxAniso)
+  const road = roadTextures(maxAniso)
+  const atlas = stencilAtlas(maxAniso)
+  const grate = grateTexture(maxAniso)
+  const textures: THREE.Texture[] = [grain, slab.map, slab.packed, road.map, road.packed, atlas, grate]
+
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: slab.map,
+    roughnessMap: slab.packed,
+    bumpMap: slab.packed,
+    bumpScale: 0.9,
+    color: 0xb8babe,
+    metalness: 0.08,
+    roughness: 1,
+  })
+  // Slab joints line up with the portal columns and frames
+  const floorGeo = planarUV(
+    new THREE.PlaneGeometry(260, 230).rotateX(-Math.PI / 2).translate(0, FLOOR_Y, (80 + QUAY_Z) / 2),
+    SLAB_TILE,
+    SLAB_TILE,
+    -HALF_SPAN,
+  )
   scene.add(new THREE.Mesh(floorGeo, floorMat))
   const waterGeo = new THREE.PlaneGeometry(420, 200).rotateX(-Math.PI / 2).translate(0, FLOOR_Y - 1.6, QUAY_Z - 100)
   scene.add(new THREE.Mesh(waterGeo, waterMat))
 
-  const sy = FLOOR_Y + 0.01
-  for (let x = -HALF_SPAN + 1.5; x <= HALF_SPAN - 1.5 + 1e-6; x += 1.5) farLines.push(x, sy, ROOF_Z0 + 6, x, sy, ROOF_Z1)
-  for (let z = ROOF_Z0 + 6; z >= ROOF_Z1; z -= 3) farLines.push(-HALF_SPAN + 1.5, sy, z, HALF_SPAN - 1.5, sy, z)
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: road.map,
+    roughnessMap: road.packed,
+    bumpMap: road.packed,
+    bumpScale: 0.8,
+    color: 0xc4c6ca,
+    metalness: 0.12,
+    roughness: 1,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+  })
+  const roadHalf = GUTTER_X + 0.3
+  // Each texture tile is one bay long, so its sealed joint lands under every portal frame
+  const roadGeo = planarUV(
+    new THREE.PlaneGeometry(roadHalf * 2, ROAD_Z0 - ROAD_Z1).rotateX(-Math.PI / 2).translate(0, FLOOR_Y + 0.008, (ROAD_Z0 + ROAD_Z1) / 2),
+    ROAD_TILE_W,
+    ROAD_TILE_L,
+    -ROAD_TILE_W / 2,
+  )
+  scene.add(new THREE.Mesh(roadGeo, roadMat))
+
+  // Precast New Jersey barriers along both kerbs
+  const jersey = new THREE.Shape(
+    [
+      [-0.305, 0],
+      [0.305, 0],
+      [0.305, 0.075],
+      [0.21, 0.255],
+      [0.075, 0.81],
+      [-0.075, 0.81],
+      [-0.21, 0.255],
+      [-0.305, 0.075],
+    ].map(([x, y]) => new THREE.Vector2(x, y)),
+  )
+  const segLen = BARRIER_LEN - 0.06
+  const barrierGeo = new THREE.ExtrudeGeometry(jersey, { depth: segLen, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 1 })
+  barrierGeo.translate(0, FLOOR_Y, -segLen / 2)
+  // Extrude UVs are in metres: squeeze them into a joint-free patch of the slab maps
+  const buv = barrierGeo.getAttribute('uv') as THREE.BufferAttribute
+  for (let i = 0; i < buv.count; i++) buv.setXY(i, buv.getX(i) * 0.08 + 0.25, buv.getY(i) * 0.08 + 0.25)
+  const barrierMat = new THREE.MeshStandardMaterial({
+    color: 0x5f6266,
+    roughness: 1,
+    roughnessMap: slab.packed,
+    bumpMap: slab.packed,
+    bumpScale: 1.4,
+    metalness: 0,
+  })
+  const barriers = new Instances()
+  const markers: { pos: THREE.Vector3; scale: THREE.Vector3; color: THREE.Color }[] = []
+  let bi = 0
+  for (let z = ROAD_Z0 - BARRIER_LEN / 2; z > ROAD_Z1; z -= BARRIER_LEN, bi++) {
+    for (const side of [-1, 1]) {
+      barriers.add(v(side * BARRIER_X, 0, z), v(1, 1, 1))
+      // Recessed retro-reflective delineator on the road face, alternating cobalt and red
+      markers.push({
+        pos: v(side * (BARRIER_X - 0.125), FLOOR_Y + 0.6, z),
+        scale: v(0.03, 0.08, 0.18),
+        color: new THREE.Color(bi % 2 ? BEACON_RED : BRAND_SOFT).multiplyScalar(0.9),
+      })
+    }
+  }
+  scene.add(barriers.build(barrierGeo, barrierMat))
+
+  // Kerb lights every 6 m: amber at bay centres, cool white under the frames,
+  // each with a soft pool reflected in the damp asphalt
+  for (let z = FIRST_FRAME_Z + 6; z > ROAD_Z1; z -= 6) {
+    const amber = Math.round((FIRST_FRAME_Z - z) / 6) % 2 !== 0
+    const color = amber ? 0xffb35c : 0xdbe8ff
+    for (const side of [-1, 1]) {
+      markers.push({ pos: v(side * (BARRIER_X - 0.29), FLOOR_Y + 0.11, z), scale: v(0.03, 0.05, 0.36), color: new THREE.Color(color).multiplyScalar(1.4) })
+      ind.haze.add(HAZE_POOL, v(side * (BARRIER_X - 1.25), FLOOR_Y + 0.03, z), 1.9, 3.8, color, amber ? 0.07 : 0.05)
+    }
+  }
+  const markerMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), markers.length)
+  const mm = new THREE.Matrix4()
+  const noRot = new THREE.Quaternion()
+  markers.forEach((mk, i) => {
+    markerMesh.setMatrixAt(i, mm.compose(mk.pos, noRot, mk.scale))
+    markerMesh.setColorAt(i, mk.color)
+  })
+  markerMesh.computeBoundingSphere()
+  scene.add(markerMesh)
+
+  // Stormwater drain grates in the gutters at each bay centre, steel expansion
+  // joint strips across the roadbed under each portal
+  const grateMat = new THREE.MeshStandardMaterial({ map: grate, color: 0xb0b4ba, metalness: 0.85, roughness: 0.42 })
+  const drainGeo = scaleUV(new THREE.BoxGeometry(0.46, 0.02, 0.9), 1.5, 1)
+  const jointGeo = scaleUV(new THREE.BoxGeometry(roadHalf * 2, 0.02, 0.2), 48, 0.4)
+  const drains = new Instances()
+  const joints = new Instances()
+  for (let z = FIRST_FRAME_Z + BAY / 2; z > ROAD_Z1; z -= BAY) {
+    for (const side of [-1, 1]) drains.add(v(side * GUTTER_X, FLOOR_Y + 0.004, z), v(1, 1, 1))
+  }
+  for (let z = FIRST_FRAME_Z; z > ROAD_Z1; z -= BAY) joints.add(v(0, FLOOR_Y + 0.004, z), v(1, 1, 1))
+  scene.add(drains.build(drainGeo, grateMat))
+  scene.add(joints.build(jointGeo, grateMat))
+
+  // Stencils: PORT CORRIDOR at the entrance, BAY 01–06 at each bay centre, and
+  // direction chevrons in the outer lane strips (one instanced draw)
+  const decalMat = new THREE.MeshStandardMaterial({
+    map: atlas,
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.55,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4,
+  })
+  decalMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aCell;')
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        #ifdef USE_MAP
+          vMapUv = vMapUv * vec2(${(1 / DECAL_COLS).toFixed(4)}, ${(1 / DECAL_ROWS).toFixed(4)}) + aCell;
+        #endif`,
+      )
+  }
+  const decals: { cell: number; x: number; z: number; w: number; l: number; flip?: boolean }[] = [{ cell: DECAL_PORT, x: 1.55, z: 62, w: 2.5, l: 5.6 }]
+  for (let b = 0; b < BAYS; b++) decals.push({ cell: b, x: 1.55, z: FIRST_FRAME_Z - BAY / 2 - b * BAY, w: 2.4, l: 4.8 })
+  for (let z = FIRST_FRAME_Z - 3; z > ROAD_Z1 + 4; z -= BAY) {
+    decals.push({ cell: DECAL_CHEVRON, x: 5.4, z, w: 1.8, l: 3.6 })
+    decals.push({ cell: DECAL_CHEVRON, x: -5.4, z: z - 6, w: 1.8, l: 3.6, flip: true })
+  }
+  const decalGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  const cells = new Float32Array(decals.length * 2)
+  const decalMesh = new THREE.InstancedMesh(decalGeo, decalMat, decals.length)
+  const flipQ = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)
+  decals.forEach((d, i) => {
+    decalMesh.setMatrixAt(i, mm.compose(v(d.x, FLOOR_Y + 0.016, d.z), d.flip ? flipQ : noRot, v(d.w, 1, d.l)))
+    cells.set(decalCell(d.cell), i * 2)
+  })
+  decalGeo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 2))
+  decalMesh.computeBoundingSphere()
+  decalMesh.renderOrder = 1
+  scene.add(decalMesh)
+
+  // Halos around every aviation beacon, then the whole haze set in one additive draw
+  for (const b of ind.beacons.positions()) ind.haze.add(HAZE_HALO, b, 7, 7, BEACON_RED, 0.2)
+  const haze = ind.haze.build(HAZE_FOG_DENSITY)
+  scene.add(haze)
+  const hazeUniforms = (haze.material as THREE.ShaderMaterial).uniforms
 
   const railParts: THREE.BufferGeometry[] = []
   const railZ0 = 66
@@ -1145,9 +1301,11 @@ export function createSteelCorridor(canvas: HTMLCanvasElement): SteelCorridor {
     camera.lookAt(lookTarget)
     cobalt.position.set(0, 5.5, z - 14)
     sky.position.copy(camera.position)
+    sky.material.uniforms.uTime.value = time
     // Aviation beacons: slow, subtle pulse
     const pulse = 0.55 + 0.45 * Math.max(0, Math.sin(time * 2.1))
     beaconMat.color.setHex(BEACON_RED).multiplyScalar(0.5 + pulse)
+    hazeUniforms.uPulse.value = 0.4 + 0.6 * pulse
     renderer.render(scene, camera)
   }
 
@@ -1173,7 +1331,7 @@ export function createSteelCorridor(canvas: HTMLCanvasElement): SteelCorridor {
       if ((obj as THREE.InstancedMesh).isInstancedMesh) (obj as THREE.InstancedMesh).dispose()
     })
     mats.forEach((m) => m.dispose())
-    grain.dispose()
+    textures.forEach((t) => t.dispose())
     envTarget.dispose()
     pmrem.dispose()
     renderer.dispose()
