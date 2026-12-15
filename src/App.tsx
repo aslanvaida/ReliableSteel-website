@@ -9,6 +9,7 @@ import { Nav } from './components/Nav'
 import { Overview } from './components/Overview'
 import { Process } from './components/Process'
 import { Projects } from './components/Projects'
+import { ParallaxBand } from './components/ui/parallax-scrolling'
 
 export default function App() {
   const [preset, setPreset] = useState<{ sector?: string; scope?: string; n: number }>({ n: 0 })
@@ -33,6 +34,7 @@ export default function App() {
         <Commendation />
         <Capabilities onRequest={(scope) => toRfq({ scope })} />
         <Process />
+        <ParallaxBand />
         <Projects />
         <Principles />
         <Contact preset={preset} />

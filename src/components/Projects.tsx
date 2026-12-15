@@ -1,8 +1,12 @@
 import { asset } from '../asset'
-import { motion } from 'framer-motion'
 import { ArrowUpRight, Award } from 'lucide-react'
 import { gallery, sectors, standards, trustMarks } from '../data'
-import { ArrowDisc, EASE, Eyebrow, Reveal } from './ui'
+import { ArrowDisc, Eyebrow, Reveal } from './ui'
+import { CounterStrips, type StripItem } from './ui/counter-strips'
+
+const strip: StripItem[] = gallery.map((g) => ({ src: g.src, alt: g.caption, title: g.caption, meta: g.tag }))
+const STRIP_TOP = strip.slice(0, 5)
+const STRIP_BOTTOM = strip.slice(5)
 
 export function Projects() {
   return (
@@ -58,32 +62,19 @@ export function Projects() {
             <p className="max-w-sm text-sm text-slate">Photographed at our facility and on site, as featured in our company profile.</p>
           </Reveal>
         </div>
-        <div className="mt-8 grid grid-flow-dense auto-rows-[220px] grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {gallery.map((g, i) => (
-            <motion.figure
-              key={g.src}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.9, ease: EASE, delay: (i % 4) * 0.05 }}
-              className={`group relative overflow-hidden rounded-[20px] bg-line ${
-                g.span === 'wide' ? 'col-span-2' : g.span === 'tall' ? 'row-span-2' : ''
-              }`}
-            >
-              <img
-                src={g.src}
-                alt={g.caption}
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.2s] ease-arch group-hover:scale-[1.04]"
-              />
-              <figcaption className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-full bg-white/85 py-1.5 pl-3.5 pr-1.5 text-xs font-medium backdrop-blur-md sm:inset-x-3 sm:bottom-3">
-                <span className="truncate">{g.caption}</span>
-                <span className="shrink-0 rounded-full bg-ink px-2 py-0.5 font-mono text-[0.62rem] text-white">{g.tag}</span>
-              </figcaption>
-            </motion.figure>
-          ))}
-        </div>
+      </div>
 
+      {/* Full-bleed counter-running strips. wheel={false}: page scroll drives them, the wheel is never trapped. */}
+      <Reveal delay={0.05} className="mt-10">
+        <CounterStrips
+          top={STRIP_TOP}
+          bottom={STRIP_BOTTOM}
+          wheel={false}
+          className="h-[clamp(340px,58vw,640px)] bg-obsidian"
+        />
+      </Reveal>
+
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Standards + recognition */}
         <div className="mt-24 grid gap-4 lg:grid-cols-12">
           <Reveal className="lg:col-span-7">
